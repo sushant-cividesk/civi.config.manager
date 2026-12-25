@@ -119,6 +119,9 @@ try {
 
   ml001Require($id > 0, 'Translation creation failed.');
 
+  $catalog = new \Civi\ConfigManager\Service\AfformTranslationCatalog();
+  $catalogBefore = $catalog->capture($key);
+
   $original = $translationRows()->first();
 
   \Civi\Core\Locale::negotiate('en_US')->apply();
@@ -153,6 +156,37 @@ try {
   echo "Real translation edit PASS\n";
 
   $edited = $export();
+
+  $catalogAfter = $catalog->capture($key);
+
+  ml001Require(
+    $catalogBefore !== $catalogAfter,
+    'Translation catalog did not detect the translated edit'
+  );
+
+  ml001Require(
+    $catalog->preview($catalogBefore) === [
+      'create' => 0,
+      'update' => 1,
+      'skip' => 0,
+      'delete' => 0,
+    ],
+    'Translation update preview mismatch'
+  );
+
+  ml001Require(
+    $catalog->preview($catalogAfter) === [
+      'create' => 0,
+      'update' => 0,
+      'skip' => 1,
+      'delete' => 0,
+    ],
+    'Translation idempotency preview mismatch'
+  );
+
+  echo "Translation catalog change detection PASS\n";
+  echo "Translation catalog preview PASS\n";
+  echo "Translation catalog idempotency PASS\n";
 
   echo json_encode([
     'database' => $db,
