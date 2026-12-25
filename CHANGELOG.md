@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased · Beta 2 stabilization
+
+Add a read-only Buildkit site comparison, isolate simulated Composer audit responses and protect targeted browser runs from stale fixture state. Bound optional login diagnostics and omit one-time URL paths. Recorded DDEV environment validation, 321 passing PHPUnit tests and six passing targeted browser tests.
+
 ## 2026-10-20 — PHP 7.4/8.1 fast-QA fixture hotfix (unreleased)
 
 - Fix the Bundle 2 Profile group-type smoke fixture: `class_alias(stdClass::class, ...)` depended on PHP 8.3+ support for aliasing internal classes. In the reported GitHub Actions run, PHP 7.4 warned and failed the fixture's comparison assertion, and PHP 8.1 threw `ValueError`; PHP 8.3 passed.

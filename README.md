@@ -1,8 +1,10 @@
 # Configuration Manager for CiviCRM
 
-**ML-001 source-locale stability (2026-10-20, awaiting STAGE proof):** The built-in FormBuilder Afform handler now requests `en_US` explicitly on API4 read actions, avoiding locale-only false drift without removing title/layout or changing the Canonicalizer/YAML format. Source-title edits remain detectable in the local behavioral regression. This does **not** synchronize independently stored French `Translation`/`TranslationSource` edits; run the guarded `tests/manual/ml001-stage-source-locale-smoke.php` and finish translated-edit/cross-site proof before declaring ML-001 complete. See `docs/ML-001-RUNTIME-EVIDENCE.md`.
+**ML-001 source-locale stability (2026-10-20, STAGE source check passed, translation edits pending):** The built-in FormBuilder Afform handler now requests `en_US` explicitly on API4 read actions, avoiding locale-only false drift without removing title/layout or changing the Canonicalizer/YAML format. Source-title edits remain detectable in the local behavioral regression. This does **not** synchronize independently stored French `Translation`/`TranslationSource` edits; run the guarded `tests/manual/ml001-stage-source-locale-smoke.php` and finish translated-edit/cross-site proof before declaring ML-001 complete. See `docs/ML-001-RUNTIME-EVIDENCE.md`.
 
 
+
+**Beta 2 checkpoint (2026-12-25):** DEV/STAGE separation, fast QA and all six targeted browser tests passed. Multilingual synchronization, cross-site portability, the dependency advisory and release CI remain open.
 
 **ML-001 STAGE diagnostic (2026-10-20):** The latest local DDEV `qa:fast` passed
 after the Bundle 5 PHPCS hotfix (`2a24ce3`). Multilingual Afform false drift

@@ -1,5 +1,9 @@
 # Automated QA
 
+## Buildkit · 2026-12-25
+
+From the extension inside DDEV run `bash tests/ci/ddev-pair-check.sh`. Each site uses Drupal initialization and permission-independent API reads. Missing or overlapping directories and unexpected database names fail the check. Test user permissions separately. Explicit DEV/STAGE npm commands force the targeted suite even when old fixture state exists. The retry fixture uses a shell function to isolate Composer. Always run the actual locked audit separately. On 2026-12-25, the pair check, fast QA (321 tests / 2326 assertions) and targeted DEV/STAGE browser smoke (3/3 each) passed.
+
 ## ML-001 source-language read regression (2026-10-20)
 
 `test:ml001-stable-locale` exercises the built-in Afform GenericApi4CollectionHandler's real Export/Diff/preview paths using an isolated locale-aware API4 fake. It was RED before read-language selection and GREEN after. The same test asserts a genuine source-title edit stays visible and custom Generic API4 registrations retain prior behavior. `test:ml001-source-guards` proves the real-STAGE in-memory fixture requires explicit opt-in and exact DDEV webroot, restores the locale/listener, and contains no write APIs. Both are included in `qa:fast`; they cannot certify separately stored translation edits or real STAGE behavior.

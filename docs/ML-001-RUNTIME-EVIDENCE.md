@@ -1,5 +1,9 @@
 # ML-001 multilingual Afform: evidence required before a safe fix
 
+## STAGE follow-up recorded 2026-12-25
+
+The source-locale smoke passed on 6.17.2 with 140 forms, zero locale-only export differences, a detected source edit and no stored fixture data. Translation-record edits were untested. STAGE was single-language. DEV has en_US and hi_IN views. On 2026-12-25, a local CiviMobileAPI compatibility fix and cache flush restored bootstrap and calendar options on both sites. Multilingual synchronization and translation-edit tests remain open.
+
 ## 2026-10-20 — Real STAGE reproduction and source-locale candidate fix
 
 **Measured user-executed STAGE result:** CiviCRM `6.17.2`, database `dcivistagecivi_jwy32`. API4 honored both `en_US` and `fr_FR`; the caller's locale was restored. `CRM_Core_I18n::isMultiLingual()` returned `false`, and the legacy `enableMultipleLanguages`/`enabledLanguages` settings were `null`. This site has working gettext/UI locale switching but **not legacy multilingual database mode**. Among 139 shared existing Afforms, 77 varied by locale (including 1 layout change). The synthetic process-only Afform title switched `Save` to `Enregistrer`, with identical layout. The first ten varying examples had no discoverable Afform source file, so their programmatic source/translation provenance remains unresolved.

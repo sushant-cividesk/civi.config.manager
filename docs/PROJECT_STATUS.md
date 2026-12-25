@@ -1,5 +1,17 @@
 # Configuration Manager project status
 
+## Beta 2 stabilization · 2026-12-25
+
+Current tested baseline `9c80e00`, including `c6e0e22`. Preserve Beta 1. Use the following queue ahead of historical notes.
+
+| Required work | Evidence and next check |
+|---|---|
+| QA-003 | DDEV pair check, audit fixture, fast QA (321 tests / 2326 assertions), and targeted browser tests (DEV 3/3, STAGE 3/3) passed. Locked YAML advisory and hosted CI matrix remain open. |
+| ML-001 | STAGE compared 140 forms with zero locale-only export differences and detected a source edit. DEV recovered after the local CiviMobileAPI compatibility fix and cache flush. Both sites bootstrap successfully, with multilingual capability preserved on DEV. Translation-only edits and a multilingual round trip remain open. |
+| A69-05 and B2-02/03 | Keep the earlier disposable provider evidence. Site separation passed (23 types per site; 1114 DEV and 407 STAGE saved files). Next prove different-ID mapping, protected unrelated data, clean re-export and zero repeat writes through the supported entry points. |
+
+Run `bash tests/ci/ddev-pair-check.sh` inside Buildkit. A pass checks environment separation only. It does not authorize a write or establish provider portability.
+
 ## 2026-10-20 — GitHub Actions PHP-matrix regression hotfix
 
 **Observed in screen recording:** `QA - Fast` passed on PHP 8.3 but failed on PHP 7.4 and 8.1 at `tests/ci/bundle2-profile-type-smoke.php:24`. The test aliased PHP's built-in `stdClass` to an API4 placeholder. PHP versions before 8.3 do not support class aliases of internal classes; PHP 7.4 emitted a warning and the smoke subsequently failed, while PHP 8.1 terminated with `ValueError`. This is a **test-fixture compatibility defect**, not evidence of an Import or Profile handler runtime regression.
