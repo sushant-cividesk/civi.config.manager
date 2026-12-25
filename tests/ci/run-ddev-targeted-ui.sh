@@ -28,4 +28,4 @@ printf -v q_admin_user '%q' "${ADMIN_USER}"
 printf -v q_admin_pass '%q' "${ADMIN_PASS}"
 
 echo "Running read-only targeted Playwright QA against ${BASE_URL}..."
-ddev exec bash -lc "cd ${q_root} && CIVICFG_BASE_URL=${q_base_url} CIVICRM_ADMIN_USER=${q_admin_user} CIVICRM_ADMIN_PASS=${q_admin_pass} npm run test:ui"
+ddev exec bash -lc "cd ${q_root} && CIVICFG_TARGET_ONLY=1 CIVICFG_BASE_URL=${q_base_url} CIVICRM_ADMIN_USER=${q_admin_user} CIVICRM_ADMIN_PASS=${q_admin_pass} npm run test:ui"

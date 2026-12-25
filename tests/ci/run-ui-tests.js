@@ -5,7 +5,7 @@ const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
 const artifactDir = process.env.QA_ARTIFACT_DIR || path.join(root, 'tests/ci/artifacts');
 const statePath = path.join(artifactDir, 'ui-fixture-state.json');
-const hasFixture = fs.existsSync(statePath);
+const hasFixture = process.env.CIVICFG_TARGET_ONLY !== '1' && fs.existsSync(statePath);
 const hasTarget = Boolean(process.env.CIVICFG_BASE_URL);
 
 let spec;

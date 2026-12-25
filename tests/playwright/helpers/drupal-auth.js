@@ -1,9 +1,9 @@
 const { expect } = require('@playwright/test');
 
 async function pageDiagnostic(page) {
-  const heading = await page.locator('h1').first().textContent().catch(() => '');
+  const heading = await page.locator('h1').first().textContent({ timeout: 1000 }).catch(() => '');
   const title = await page.title().catch(() => '');
-  const url = page.isClosed() ? '(page closed)' : page.url();
+  const url = page.isClosed() ? '(page closed)' : new URL(page.url()).origin;
   return `url=${url} title=${title} h1=${(heading || '').trim()}`;
 }
 
@@ -57,7 +57,7 @@ async function loginToConfigurationManager(page, options) {
   const hasDrupalSession = sessionCookies.some(cookie => /^S?SESS/.test(cookie.name));
 
   if (await remainingLoginForm.count() || !hasDrupalSession) {
-    const errorText = (await loginError.textContent().catch(() => ''))?.trim();
+    const errorText = (await loginError.textContent({ timeout: 1000 }).catch(() => ''))?.trim();
     const detail = errorText ? ` Drupal reported: ${errorText}` : '';
     throw new Error(`Drupal authentication failed for user "${username}".${detail} ${await pageDiagnostic(page)}`);
   }
@@ -65,7 +65,7 @@ async function loginToConfigurationManager(page, options) {
   await page.goto(settingsUrl, { waitUntil: 'domcontentloaded' });
   const block = page.locator('.crm-configmanager-block');
   if (!(await block.count())) {
-    const heading = ((await page.locator('h1').first().textContent().catch(() => '')) || '').trim();
+    const heading = ((await page.locator('h1').first().textContent({ timeout: 1000 }).catch(() => '')) || '').trim();
     const permissionHint = /access denied/i.test(heading)
       ? ` Drupal authentication succeeded, but user "${username}" does not have access to Configuration Manager Settings on this target.`
       : '';
