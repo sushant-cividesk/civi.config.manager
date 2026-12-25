@@ -1,5 +1,9 @@
 # Configuration Manager project status
 
+## 2026-12-25 — ML-001 integration candidate
+
+The 73333cd baseline passed 325 PHPUnit tests and 2,334 assertions. The DEV registration regression reproduced the missing handler. The opt-in shared translation handler now awaits PHP QA, guarded DEV verification and cross-environment reviewed-plan acceptance. ML-001 remains open.
+
 ## Beta 2 stabilization · 2026-12-25
 
 Current tested baseline `9c80e00`, including `c6e0e22`. Preserve Beta 1. Use the following queue ahead of historical notes.

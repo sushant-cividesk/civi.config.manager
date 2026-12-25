@@ -19,6 +19,15 @@ final class ConfigScopeTest extends TestCase {
     $GLOBALS['civicrm_setting'] = [];
   }
 
+  public function testSharedTranslationsRequireExplicitScopeAndNeverDelete(): void {
+    $scope = new ConfigScope();
+    $type = 'formbuilder-translations';
+    self::assertFalse($scope->isManagedType($type));
+    \Civi::settings()->set('civicfg_scope', [$type => ['mode' => 'all']]);
+    self::assertTrue($scope->isManagedType($type));
+    self::assertFalse($scope->allowsDeleteMissing($type));
+  }
+
   public function testLegacyInstallationWithoutDefaultMarkerStillManagesEverything(): void {
     $scope = new ConfigScope();
     $files = [$this->jobFile(10, 'job_one'), $this->jobFile(20, 'job_two')];

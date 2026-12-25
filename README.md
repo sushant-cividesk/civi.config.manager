@@ -1,5 +1,9 @@
 # Configuration Manager for CiviCRM
 
+## FormBuilder Translations (experimental)
+
+Choose **FormBuilder Translations (shared strings)** separately in Settings. It starts in Ignore, including on legacy sites. Each active Afform string and locale gets one YAML file under `formbuilder/translations/`. A shared translation can affect multiple forms. Review the full source and language before applying. Import requires a matching registered source on the target. Deploy and register missing form sources first, then preview again. Missing YAML never deletes a translation. See [ML-001](docs/ML-001-RUNTIME-EVIDENCE.md) for validation limits.
+
 **ML-001 source-locale stability (2026-10-20, STAGE source check passed, translation edits pending):** The built-in FormBuilder Afform handler now requests `en_US` explicitly on API4 read actions, avoiding locale-only false drift without removing title/layout or changing the Canonicalizer/YAML format. Source-title edits remain detectable in the local behavioral regression. This does **not** synchronize independently stored French `Translation`/`TranslationSource` edits; run the guarded `tests/manual/ml001-stage-source-locale-smoke.php` and finish translated-edit/cross-site proof before declaring ML-001 complete. See `docs/ML-001-RUNTIME-EVIDENCE.md`.
 
 

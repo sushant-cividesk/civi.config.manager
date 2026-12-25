@@ -2,6 +2,7 @@
 namespace Civi\ConfigManager\Service;
 
 use Civi\ConfigManager\Handler\ExtensionHandler;
+use Civi\ConfigManager\Handler\AfformTranslationHandler;
 use Civi\ConfigManager\Handler\OptionGroupHandler;
 use Civi\ConfigManager\Handler\CustomGroupHandler;
 use Civi\ConfigManager\Handler\FinancialTypeHandler;
@@ -55,6 +56,7 @@ class HandlerRegistry {
       new TagHandler(),
       new ProfileFieldHandler(),
       new GenericApi4CollectionHandler('formbuilder-afforms', 'FormBuilder Afforms', 'formbuilder/afforms', 'Afform', ['name', 'title', 'type', 'server_route', 'permission', 'permission_operator', 'is_public', 'is_token', 'is_dashlet', 'is_active', 'layout'], ['name' => 'ASC'], 140, 'afforms.yml', TRUE),
+      new AfformTranslationHandler(),
       new ContactLayoutHandler(),
       new ReportInstanceHandler(),
       new CiviRulesHandler(),

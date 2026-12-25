@@ -29,6 +29,10 @@ class ConfigScope {
     if (isset($all[$type])) {
       return $this->normalisePolicy((array) $all[$type]);
     }
+    // Shared translations require opt-in even on older manage-all installs.
+    if ($type === 'formbuilder-translations') {
+      return $this->normalisePolicy(['mode' => self::MODE_IGNORE]);
+    }
     return $this->normalisePolicy(['mode' => $this->getDefaultMode()]);
   }
 
@@ -122,6 +126,9 @@ class ConfigScope {
   }
 
   public function allowsDeleteMissing(string $type): bool {
+    if ($type === 'formbuilder-translations') {
+      return FALSE;
+    }
     // In selected mode, absence from YAML must never imply deleting an
     // unselected record. Explicit single-file reverts remain separately
     // reviewable, but bulk import is deliberately non-destructive here.

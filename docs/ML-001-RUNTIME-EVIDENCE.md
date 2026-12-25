@@ -1,5 +1,11 @@
 # ML-001 multilingual Afform: evidence required before a safe fix
 
+## 2026-12-25 — Handler integration awaiting runtime verification
+
+DEV at 73333cd detected a Hindi edit in the catalog. The separate integration probe failed at handler registration and cleaned its fixture. This candidate registers formbuilder-translations with explicit source key and language identity. It excludes inactive translations, unrelated entities, source creation and deletion. Existing localized YAML is not migrated.
+
+Run tests/manual/ml001-dev-translation-smoke.php with the existing DEV opt-in. It writes only token-owned database fixtures and temporary YAML, then cleans up. Check the managed round-trip and cleanup messages. A handler test alone does not certify the reviewed-plan workflow. Before release, use an isolated sync directory and selected scope to verify managed export, stale-plan rejection, apply, independent re-export and repeat with zero writes on different IDs. Check the rendered translation in a fresh request and confirm unrelated languages remain unchanged.
+
 ## STAGE follow-up recorded 2026-12-25
 
 The source-locale smoke passed on 6.17.2 with 140 forms, zero locale-only export differences, a detected source edit and no stored fixture data. Translation-record edits were untested. STAGE was single-language. DEV has en_US and hi_IN views. On 2026-12-25, a local CiviMobileAPI compatibility fix and cache flush restored bootstrap and calendar options on both sites. Multilingual synchronization and translation-edit tests remain open.

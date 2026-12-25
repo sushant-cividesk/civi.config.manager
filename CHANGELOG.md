@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — ML-001
+
+Added opt-in export, diff, validation and create/update support for active shared Afform translations. Existing form definition YAML stays unchanged.
+
 ## Unreleased · Beta 2 stabilization
 
 Add a read-only Buildkit site comparison, isolate simulated Composer audit responses and protect targeted browser runs from stale fixture state. Bound optional login diagnostics and omit one-time URL paths. Recorded DDEV environment validation, 321 passing PHPUnit tests and six passing targeted browser tests.

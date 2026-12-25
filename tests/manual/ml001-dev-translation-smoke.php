@@ -188,12 +188,68 @@ try {
   echo "Translation catalog preview PASS\n";
   echo "Translation catalog idempotency PASS\n";
 
+  $providers = (new \Civi\ConfigManager\Service\HandlerRegistry())->getHandlers();
+  $matches = array_filter($providers, static function ($provider) {
+    return $provider->getType() === 'formbuilder-translations';
+  });
+  ml001Require(count($matches) === 1, 'Translation handler registration failed.');
+  $translations = reset($matches);
+  $find = static function () use ($translations, $key, $language): array {
+    foreach ($translations->iterateExport() as $entry) {
+      $row = $entry['data']['item'];
+      if ($row['source_key'] === $key && $row['language'] === $language) {
+        return $entry;
+      }
+    }
+    throw new RuntimeException('Missing translation export.');
+  };
+  $entry = $find();
+  $file = $entry['filename'];
+  ml001Require($entry['data']['item']['string'] === $editedText, 'Missing translated edit.');
+  $tmp = tempnam(sys_get_temp_dir(), 'ml001-');
+  ml001Require($tmp !== FALSE, 'Cannot allocate private YAML fixture.');
+  try {
+    $yaml = \Civi\ConfigManager\Util\SimpleYaml::dump($entry['data']);
+    ml001Require(file_put_contents($tmp, $yaml) === strlen($yaml), 'Incomplete YAML.');
+    $desired = \Civi\ConfigManager\Util\SimpleYaml::parseFile($tmp);
+  }
+  finally {
+    unlink($tmp);
+  }
+  ml001Require($desired == $entry['data'], 'YAML round trip failed.');
+  $desired['item']['string'] = $original['string'];
+  $items = [$file => $desired];
+  ml001Require(in_array($file, $translations->diff($items)['changed'], TRUE), 'Diff missed edit.');
+  ml001Require($translations->validate($items)['valid'], 'Invalid translation YAML.');
+  $bad = $desired;
+  $bad['item']['source'] .= '-invalid';
+  ml001Require(!$translations->validate([$file => $bad])['valid'], 'Accepted forged source.');
+  $preview = $translations->import($items, TRUE);
+  ml001Require(!$preview['errors'] && $preview['update'] === 1
+    && $translationRows()->first()['string'] === $editedText, 'Preview mismatch.');
+  $apply = $translations->import($items, FALSE);
+  ml001Require(!$apply['errors'] && $apply['update'] === 1
+    && $translationRows()->first()['string'] === $original['string'], 'Update mismatch.');
+  Translation::delete(FALSE)->addWhere('id', '=', $id)->addWhere('source_key', '=', $key)->execute();
+  ml001Require(count($translationRows()) === 0, 'Could not prepare create fixture.');
+  $preview = $translations->import($items, TRUE);
+  ml001Require(!$preview['errors'] && $preview['create'] === 1
+    && count($translationRows()) === 0, 'Create preview mismatch.');
+  $apply = $translations->import($items, FALSE);
+  ml001Require(!$apply['errors'] && $apply['create'] === 1
+    && count($translationRows()) === 1 && $find()['data'] == $desired, 'Create mismatch.');
+  $repeat = $translations->import($items, FALSE);
+  ml001Require(!$repeat['errors'] && $repeat['skip'] === 1 && !$repeat['create']
+    && !$repeat['update'] && !$repeat['delete'], 'Repeat import mismatch.');
+  echo "Managed translation YAML, diff, preview, update, create and repeat PASS\n";
+
   echo json_encode([
     'database' => $db,
     'language' => $language,
     'locale_only_export_stable' => TRUE,
     'translation_record_changed' => TRUE,
-    'translation_change_detected_in_export' =>
+    'managed_translation_export_detected_edit' => TRUE,
+    'source_form_changed_after_translation_edit' =>
       $english['data'] !== $edited['data'],
     'cross_site_import' => 'NOT_TESTED',
   ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . PHP_EOL;
