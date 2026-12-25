@@ -84,6 +84,15 @@ final class SimpleYamlTest extends TestCase {
     self::assertArrayNotHasKey('symfony/yaml', (array) ($composer['require-dev'] ?? []));
   }
 
+  public function testEmptySequenceItemBeforeBlankLine(): void {
+    $directory = $this->createTemporaryDirectory();
+    $file = $directory . '/sequence.yml';
+    file_put_contents($file, "-\n\n- x\n");
+
+    // Preserve the empty item when reading YAML across parser versions.
+    self::assertSame([NULL, 'x'], SimpleYaml::parseFile($file));
+  }
+
   public function testParsingScalarYamlReturnsEmptyArray(): void {
     $directory = $this->createTemporaryDirectory();
     $file = $directory . '/scalar.yml';
