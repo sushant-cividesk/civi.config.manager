@@ -2,6 +2,8 @@
 
 ## 2026-12-28 — Beta 2 stabilization
 
+At fceab8d the translation handler transfer and cleanup passed on DEV and STAGE. The reviewed-plan checks below require separate acceptance. After installing the expanded implementation fingerprint, rebuild any pending import previews.
+
 At a6c8a38 the DDEV pair health check, fast QA (326 tests, 2,337 assertions) and locked dependency audit passed. These results predate the new pair test. ML-001 remains open pending cross-site verification, reviewed-plan acceptance and a fresh rendered translation check. See [runtime evidence](ML-001-RUNTIME-EVIDENCE.md).
 
 ## 2026-12-25 — ML-001 integration candidate

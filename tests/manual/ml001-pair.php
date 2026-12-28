@@ -2,7 +2,10 @@
 
 use Civi\Api4\Translation;
 use Civi\Api4\TranslationSource;
+use Civi\ConfigManager\Service\ConfigManager;
+use Civi\ConfigManager\Service\ConfigScope;
 use Civi\ConfigManager\Service\HandlerRegistry;
+use Civi\ConfigManager\Service\ImportPlanStore;
 use Civi\ConfigManager\Util\SimpleYaml;
 
 $check = static function ($ok, string $message): void {
@@ -97,6 +100,90 @@ try {
       }
       $check(count($rows(Translation::class)) === 1 && $export() == $items[$file], 'Re-export mismatch.');
       echo "STAGE $operation PASS\n";
+    }
+
+    // Use the real review service with private files and process-only scope.
+    // Successful apply also records site baselines and health, so this probe
+    // only validates plans. The handler round trip above owns all writes.
+    $root = "$work/sync";
+    $directory = $handler->getDirectory();
+    $check($directory === 'formbuilder/translations', 'Unexpected provider directory.');
+    $check(mkdir("$root/$directory", 0700, TRUE), 'Cannot create private sync directory.');
+    $path = "$root/$directory/$file";
+    $type = $handler->getType();
+    $registry = new class($handler) extends HandlerRegistry {
+      private $only;
+
+      public function __construct($handler) {
+        $this->only = $handler;
+      }
+
+      public function getHandlers(): array {
+        return [$this->only];
+      }
+    };
+    $scope = new class extends ConfigScope {
+      public array $policies;
+
+      public function getPolicies(): array {
+        return $this->policies;
+      }
+    };
+    $scope->policies = [$type => ['mode' => 'selected', 'selectors' => ["path:$directory/$file"]]];
+    $manager = new class($registry, $scope, new ImportPlanStore("$work/plans")) extends ConfigManager {
+      public string $privateRoot;
+
+      public function getSyncDir(): string {
+        return $this->privateRoot;
+      }
+
+      public function getSiteIdentifier(): string {
+        return 'ml001-disposable';
+      }
+    };
+    $manager->privateRoot = $root;
+    $check(file_put_contents("$root/manifest.yml", SimpleYaml::dump([
+      'schema_version' => 1,
+      'site_id' => $manager->getSiteIdentifier(),
+    ])) > 0, 'Cannot write private manifest.');
+    $stored = $rows(Translation::class);
+    $target = reset($stored);
+    $change = static function (string $value) use ($target, $key): void {
+      Translation::update(FALSE)->addWhere('id', '=', (int) $target['id'])
+        ->addWhere('source_key', '=', $key)->addWhere('language', '=', 'hi_IN')
+        ->addValue('string', $value)->execute();
+    };
+    foreach (['Saved Config', 'Current CiviCRM'] as $side) {
+      $check(copy("$work/create.yml", $path), 'Cannot prepare private YAML.');
+      $preview = $manager->createImportReviewPlan([$type]);
+      $check(!empty($preview['review_plan_ready']) && $preview['result_accounting']['updated'] === 1
+        && $rows(Translation::class) === $stored, 'Expected one reviewed update with no writes.');
+      $planId = $preview['plan_id'];
+      try {
+        $plan = $manager->validateImportReviewPlan($planId, [$type], TRUE);
+        $check($plan['apply_types'] === [$type], 'Unexpected plan scope.');
+        if ($side === 'Saved Config') {
+          $check(copy("$work/update.yml", $path), 'Cannot simulate YAML change.');
+        }
+        else {
+          $change("Concurrent edit $token");
+        }
+        $beforeCheck = $rows(Translation::class);
+        try {
+          $manager->validateImportReviewPlan($planId, [$type], TRUE);
+          throw new RuntimeException("Accepted stale $side plan.");
+        }
+        catch (RuntimeException $e) {
+          if (strpos($e->getMessage(), "$side changed after preview") === FALSE) {
+            throw $e;
+          }
+        }
+        $check($rows(Translation::class) === $beforeCheck, 'Review changed the translation.');
+        echo "Rejected stale $side plan PASS\n";
+      }
+      finally {
+        $manager->discardImportReviewPlan($planId);
+      }
     }
   }
 }

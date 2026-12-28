@@ -1,6 +1,12 @@
 # ML-001 multilingual Afform: evidence required before a safe fix
 
-## DEV to STAGE handler check · pending runtime execution
+## 2026-12-28 — DEV to STAGE handler verified
+
+The run committed as fceab8d passed missing-source rejection, create, update, repeat skip, re-export and both fixture cleanups. Fast QA passed 327 tests with 2,339 assertions. Three read-only browser checks passed on each site and the locked audit reported no advisories.
+
+The next probe uses a private sync directory and one selected translation. It checks that a valid review becomes stale after either a file edit or a concurrent translation edit. It discards the plans without applying them to avoid recording disposable baselines and site health. Runtime verification of these new checks is pending. Successful reviewed apply and fresh-request rendering remain separate acceptance steps.
+
+## Running the pair check
 
 Run from the extension checkout on the DDEV host with both disposable sites running.
 
