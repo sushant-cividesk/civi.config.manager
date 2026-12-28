@@ -6,6 +6,8 @@ Added opt-in export, diff, validation and create/update support for active share
 
 ## Unreleased · Beta 2 stabilization
 
+Correct misleading provider-picker feedback for non-template configuration types. Distinguish missing selections, identify the search control for assistive technology and explain that Settings must be saved to persist selections. Preserve workflow-template recommendations and server-side scope behavior.
+
 Add a read-only Buildkit site comparison, isolate simulated Composer audit responses and protect targeted browser runs from stale fixture state. Bound optional login diagnostics and omit one-time URL paths. Recorded DDEV environment validation, 321 passing PHPUnit tests and six passing targeted browser tests.
 
 ## 2026-10-20 — PHP 7.4/8.1 fast-QA fixture hotfix (unreleased)

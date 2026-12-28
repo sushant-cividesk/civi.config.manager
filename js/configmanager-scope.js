@@ -341,8 +341,8 @@
         '<div class="civicfg-modal-box civicfg-scope-picker-box" role="dialog" aria-modal="true" aria-labelledby="civicfg-scope-picker-title">' +
           '<div class="civicfg-modal-header"><strong id="civicfg-scope-picker-title">Choose managed items</strong><button type="button" class="civicfg-close" data-civicfg-scope-picker-close aria-label="Close">×</button></div>' +
           '<div class="civicfg-modal-body">' +
-            '<p class="description" id="civicfg-scope-picker-help">Choose the items Configuration Manager should manage. Stable portable identities are saved automatically.</p>' +
-            '<input type="search" class="crm-form-text civicfg-scope-search" id="civicfg-scope-picker-search" placeholder="Search items..." />' +
+            '<p class="description" id="civicfg-scope-picker-help">Choose the items Configuration Manager should manage. Use selected items updates this form; save Settings to keep your choices.</p>' +
+            '<input type="search" class="crm-form-text civicfg-scope-search" id="civicfg-scope-picker-search" aria-label="Search items" placeholder="Search items..." />' +
             '<div class="civicfg-scope-picker-status" id="civicfg-scope-picker-status" aria-live="polite"></div>' +
             '<div class="civicfg-scope-picker-selection" data-civicfg-picker-selection-count role="status" aria-live="polite"></div>' +
             '<div class="civicfg-scope-picker-list" id="civicfg-scope-picker-list"></div>' +
@@ -399,7 +399,7 @@
       target.textContent = selected + ' of ' + total + ' item(s) selected for management.';
     }
 
-    function renderScopePickerItems(modal, items, currentSelectors, autoSelectRecommended) {
+    function renderScopePickerItems(modal, items, currentSelectors, autoSelectRecommended, type) {
       var list = modal.querySelector('#civicfg-scope-picker-list');
       var status = modal.querySelector('#civicfg-scope-picker-status');
       list.innerHTML = '';
@@ -454,6 +454,12 @@
       var referenceCount = items.filter(function(item) { return !!item.reference; }).length;
       if (!items.length) {
         status.textContent = 'No selectable items were found for this configuration type.';
+      }
+      else if (type !== 'message-templates') {
+        // Revert is a workflow-template concept, not a generic provider state.
+        var missingCount = items.filter(function(item) { return !!item.missing; }).length;
+        status.textContent = (items.length - missingCount) + ' item(s) available in Current CiviCRM.' +
+          (missingCount ? ' ' + missingCount + ' saved item(s) currently missing.' : '');
       }
       else if (recommendedCount > 0 && autoSelectRecommended) {
         status.textContent = recommendedCount + ' customized workflow template(s) are shown first and pre-selected because CiviCRM currently shows Revert for them. ' + referenceCount + ' system reference template(s) are kept at the end for advanced use.';
@@ -538,7 +544,7 @@
           updateScopeCount(row);
           var savedPolicy = data.policy || {};
           var autoSelectRecommended = currentSelectors.length === 0 && String(savedPolicy.mode || '') !== 'selected';
-          renderScopePickerItems(modal, loadedItems, currentSelectors, autoSelectRecommended);
+          renderScopePickerItems(modal, loadedItems, currentSelectors, autoSelectRecommended, type);
           var current = {};
           currentSelectors.forEach(function(selector) { current[selector] = true; });
           var hasCurrent = currentSelectors.length > 0;

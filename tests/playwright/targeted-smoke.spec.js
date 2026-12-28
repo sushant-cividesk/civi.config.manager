@@ -126,13 +126,24 @@ test.describe('Configuration Manager targeted site smoke', () => {
     await trigger.click();
     const modal = page.locator('#civicfg-scope-picker-modal');
     await expect(modal).toBeVisible();
-    await expect(modal.locator('#civicfg-scope-picker-search')).toBeFocused();
+    await expect(modal.getByRole('searchbox', { name: 'Search items' })).toBeFocused();
     await expect(modal.locator('#civicfg-scope-picker-status')).not.toContainText('Loading current CiviCRM items...');
     expect(pickerRequests).toBe(1);
     const availableCount = await modal.locator('.civicfg-scope-picker-item:not(.is-missing)').count();
     await expect(row.locator('[data-civicfg-scope-available-count]'))
       .toContainText(availableCount + ' available in Current CiviCRM');
     await expect(modal.locator('[data-civicfg-picker-selection-count]')).toContainText('item(s) selected for management');
+    const status = modal.locator('#civicfg-scope-picker-status');
+    await expect(status).not.toContainText('workflow template');
+    await expect(modal.locator('#civicfg-scope-picker-help')).toContainText('save Settings');
+    expect(availableCount).toBeGreaterThan(0);
+    await expect(status).toContainText(availableCount + ' item(s) available in Current CiviCRM.');
+    const search = modal.getByRole('searchbox', { name: 'Search items' });
+    await search.fill('civicfg-no-such-scheduled-job-0ee7fa');
+    await expect(status).toContainText('0 of ');
+    await expect(modal.locator('.civicfg-scope-picker-item:visible')).toHaveCount(0);
+    await search.fill('');
+    await expect(status).toContainText(availableCount + ' item(s) available in Current CiviCRM.');
     await page.keyboard.press('Escape');
     await expect(modal).toBeHidden();
     await expect(trigger).toBeFocused();
@@ -141,6 +152,101 @@ test.describe('Configuration Manager targeted site smoke', () => {
     await expect(row.locator('[data-civicfg-selected-controls]')).toBeHidden();
     await expect(page.locator('[data-civicfg-scope-unsaved]')).toBeVisible();
     await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.locator('[data-civicfg-scope-unsaved]')).toBeHidden();
+  });
+
+  test('translation scope selection stays local until Settings is saved', async ({ page }) => {
+    const writes = [];
+    await page.goto('/civicrm/admin/config-manager?reset=1&op=settings', { waitUntil: 'domcontentloaded' });
+    // Block Settings submissions rather than relying only on the test not to click Save.
+    await page.route('**/civicrm/admin/config-manager**', async route => {
+      if (!['GET', 'HEAD'].includes(route.request().method())) {
+        writes.push(route.request().method());
+        await route.abort('blockedbyclient');
+      }
+      else {
+        await route.fallback();
+      }
+    });
+    const row = page.locator('[data-civicfg-scope-row="formbuilder-translations"]');
+    await expect(row.getByText(/Changes affect every form/)).toBeVisible();
+    const mode = row.locator('[data-civicfg-scope-mode]');
+    const selectors = row.locator('[data-civicfg-scope-selectors]');
+    const originalMode = await mode.inputValue();
+    const originalSelectors = await selectors.inputValue();
+    const selected = row.locator('[data-civicfg-mode-choice][value="selected"]');
+    await expect(selected).toBeEnabled();
+    await selected.check();
+    const trigger = row.locator('[data-civicfg-scope-picker]');
+    await trigger.click();
+    const modal = page.locator('#civicfg-scope-picker-modal');
+    const status = modal.locator('#civicfg-scope-picker-status');
+    await expect(modal.getByRole('searchbox', { name: 'Search items' })).toBeFocused();
+    await expect(status).not.toContainText('Loading current CiviCRM items...');
+    const apply = modal.getByRole('button', { name: 'Use selected items' });
+    await expect(apply).toBeEnabled();
+    await expect(status).not.toContainText('workflow template');
+    const entries = modal.locator('.civicfg-scope-picker-item');
+    const total = await entries.count();
+    if (total) {
+      const available = await modal.locator('.civicfg-scope-picker-item:not(.is-missing)').count();
+      await expect(status).toContainText(available + ' item(s) available in Current CiviCRM.');
+      const option = entries.first().locator('[data-civicfg-scope-option]');
+      const value = await option.inputValue();
+      expect(value).toBeTruthy();
+      const checked = await option.isChecked();
+      await option.setChecked(!checked);
+      await apply.click();
+      const localSelectors = (await selectors.inputValue()).split(/\r?\n/);
+      expect(localSelectors.includes(value)).toBe(!checked);
+      await expect(page.locator('[data-civicfg-scope-unsaved]')).toBeVisible();
+    }
+    else {
+      await expect(status).toContainText('No selectable items');
+      await apply.click();
+    }
+    await expect(modal).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(mode).toHaveValue(originalMode);
+    await expect(selectors).toHaveValue(originalSelectors);
+    await expect(page.locator('[data-civicfg-scope-unsaved]')).toBeHidden();
+    expect(writes).toEqual([]);
+  });
+
+  test('translation picker distinguishes an available item from a missing selection', async ({ page }) => {
+    const row = page.locator('[data-civicfg-scope-row="formbuilder-translations"]');
+    const selectors = row.locator('[data-civicfg-scope-selectors]');
+    const originalSelectors = await selectors.inputValue();
+    const availablePath = 'path:formbuilder/translations/civicfg-browser-fixture.hi_IN.yml';
+    const missingPath = 'path:formbuilder/translations/civicfg-browser-fixture.fr_FR.yml';
+    // A deterministic response covers the non-empty and missing-item states even
+    // when the real site has no translations. No fixture is written to CiviCRM.
+    await page.route(url => url.searchParams.get('op') === 'scope-options-json'
+      && url.searchParams.get('scope_type') === 'formbuilder-translations', route => route.fulfill({
+      json: {
+        ok: true, available: true, policy: { mode: 'ignore' },
+        items: [
+          { label: 'Available Hindi fixture', selector: availablePath, write_safe: true },
+          { label: 'Missing French fixture', selector: missingPath, missing: true, write_safe: false },
+        ],
+      },
+    }));
+    await row.locator('[data-civicfg-mode-choice][value="selected"]').check();
+    await row.locator('[data-civicfg-scope-picker]').click();
+    const modal = page.locator('#civicfg-scope-picker-modal');
+    const status = modal.locator('#civicfg-scope-picker-status');
+    await expect(status).toHaveText('1 item(s) available in Current CiviCRM. 1 saved item(s) currently missing.');
+    const available = modal.getByRole('checkbox', { name: /Available Hindi fixture/ });
+    const missing = modal.getByRole('checkbox', { name: /Missing French fixture/ });
+    await expect(available).not.toBeChecked();
+    await expect(missing).not.toBeChecked();
+    await available.check();
+    await modal.getByRole('button', { name: 'Use selected items' }).click();
+    await expect(selectors).toHaveValue(availablePath);
+    await expect(page.locator('[data-civicfg-scope-unsaved]')).toBeVisible();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(selectors).toHaveValue(originalSelectors);
     await expect(page.locator('[data-civicfg-scope-unsaved]')).toBeHidden();
   });
 
