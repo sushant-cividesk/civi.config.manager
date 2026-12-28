@@ -106,6 +106,8 @@ test.describe('Configuration Manager targeted site smoke', () => {
       if (request.url().includes('op=scope-options-json')) pickerRequests++;
     });
     await page.goto('/civicrm/admin/config-manager?reset=1&op=settings', { waitUntil: 'domcontentloaded' });
+    const translations = page.locator('[data-civicfg-scope-row="formbuilder-translations"]');
+    await expect(translations.getByText(/Changes affect every form/)).toBeVisible();
     const row = page.locator('[data-civicfg-scope-row="scheduled-jobs"]');
     await expect(row).toBeVisible();
     const source = row.locator('[data-civicfg-scope-mode]');

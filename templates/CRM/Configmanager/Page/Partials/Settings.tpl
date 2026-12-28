@@ -113,6 +113,9 @@
                 <span class="civicfg-capability civicfg-capability-{$row.capability|escape}" title="{$row.capability_help|escape}">{$row.capability_label|escape}</span>
               </div>
 
+              {if $row.type eq 'formbuilder-translations'}
+                <p class="description">{ts}Changes affect every form that shares the same string. Leave this set to Ignore unless you want to sync translations. The original string must already be registered on the destination site.{/ts}</p>
+              {/if}
               {* Kept as the authoritative POST value and no-JS mode control. *}
               <select id="scope-mode-{$row.type|escape}" name="scope_mode[{$row.type|escape}]" class="crm-form-select civicfg-scope-mode" data-civicfg-scope-mode aria-label="{ts 1=$row.label}How should %1 be handled?{/ts}" {if $scopeOverridden}disabled="disabled"{/if}>
                 <option value="all" {if $row.mode_all}selected="selected"{/if} {if $row.capability eq 'unavailable'}disabled="disabled"{/if}>{ts}Manage everything{/ts}</option>

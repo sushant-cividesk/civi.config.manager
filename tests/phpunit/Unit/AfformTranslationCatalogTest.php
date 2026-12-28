@@ -45,6 +45,15 @@ final class AfformTranslationCatalogTest extends TestCase {
     $catalog->capture('source-key');
   }
 
+  public function testMissingSourceExplainsRecovery(): void {
+    $catalog = new AfformTranslationCatalogFixture();
+    $document = $catalog->capture('source-key');
+    $catalog->missing = TRUE;
+    $this->expectException(\RuntimeException::class);
+    $this->expectExceptionMessage('Register the original FormBuilder string');
+    $catalog->preview($document);
+  }
+
   public function testMissingOrUnrelatedSourceFailsClosed(): void {
     $catalog = new AfformTranslationCatalogFixture();
     $catalog->entity = 'unrelated';
@@ -56,6 +65,7 @@ final class AfformTranslationCatalogTest extends TestCase {
 
 final class AfformTranslationCatalogFixture extends AfformTranslationCatalog {
 
+  public bool $missing = FALSE;
   public array $rows = [['language' => 'hi_IN', 'string' => 'परीक्षण']];
   public string $entity = 'afform';
 
@@ -64,7 +74,7 @@ final class AfformTranslationCatalogFixture extends AfformTranslationCatalog {
   }
 
   protected function readSources(string $key): array {
-    return [['source_key' => 'source-key', 'source' => 'Source', 'entity' => $this->entity]];
+    return $this->missing ? [] : [['source_key' => 'source-key', 'source' => 'Source', 'entity' => $this->entity]];
   }
 
   protected function readActiveTranslations(string $key): array {

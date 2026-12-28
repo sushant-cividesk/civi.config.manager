@@ -15,8 +15,11 @@ class AfformTranslationCatalog {
 
   public function capture(string $key): array {
     $sources = $this->readSources($key);
+    if (!$sources) {
+      throw new \RuntimeException('Register the original FormBuilder string on this site, then preview again. Importing a translation cannot create its source.');
+    }
     if (count($sources) !== 1) {
-      throw new \RuntimeException('Expected one registered translation source.');
+      throw new \RuntimeException('Multiple sources match this translation. Resolve the duplicate registrations before retrying.');
     }
     $source = reset($sources);
     if (($source['entity'] ?? NULL) !== 'afform'
