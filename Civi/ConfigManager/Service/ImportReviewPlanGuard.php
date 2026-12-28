@@ -77,6 +77,7 @@ final class ImportReviewPlanGuard {
   public function implementationFingerprint(array $handlers): string {
     $classes = [
       ConfigManager::class,
+      AfformTranslationCatalog::class,
       ConfigScope::class,
       ConfigIdentity::class,
       Canonicalizer::class,
@@ -90,19 +91,30 @@ final class ImportReviewPlanGuard {
     foreach ($handlers as $handler) {
       $classes[] = get_class($handler);
     }
-    $classes = array_values(array_unique($classes));
-    sort($classes, SORT_STRING);
+    // Import logic also lives in parent classes and nested traits. A change
+    // there must invalidate a preview even when the entry file is unchanged.
     $hashes = [];
-    foreach ($classes as $class) {
-      try {
-        $reflection = new \ReflectionClass($class);
-        $file = (string) ($reflection->getFileName() ?: '');
-        $hashes[$class] = $file !== '' && is_file($file) ? (string) hash_file('sha256', $file) : '';
+    while ($classes) {
+      $class = array_pop($classes);
+      if (isset($hashes[$class])) {
+        continue;
       }
-      catch (\Throwable $e) {
-        $hashes[$class] = '';
+      $reflection = new \ReflectionClass($class);
+      $file = $reflection->getFileName();
+      $hash = $file && is_file($file) ? hash_file('sha256', $file) : FALSE;
+      if ($hash === FALSE) {
+        throw new \RuntimeException('Cannot verify the import implementation. Check the extension installation and preview again.');
+      }
+      $hashes[$class] = $hash;
+      $parent = $reflection->getParentClass();
+      if ($parent && !$parent->isInternal()) {
+        $classes[] = $parent->getName();
+      }
+      foreach ($reflection->getTraitNames() as $trait) {
+        $classes[] = $trait;
       }
     }
+    ksort($hashes, SORT_STRING);
     $civiVersion = class_exists('CRM_Utils_System') ? (string) \CRM_Utils_System::version() : '';
     return $this->fingerprint([
       'extension_version' => Version::get(),
