@@ -2,10 +2,13 @@
 
 use Civi\Api4\Translation;
 use Civi\Api4\TranslationSource;
+use Civi\ConfigManager\Service\AfformTranslationCatalog;
+use Civi\ConfigManager\Service\ConfigIdentity;
 use Civi\ConfigManager\Service\ConfigManager;
 use Civi\ConfigManager\Service\ConfigScope;
 use Civi\ConfigManager\Service\HandlerRegistry;
 use Civi\ConfigManager\Service\ImportPlanStore;
+use Civi\ConfigManager\Service\StateStore;
 use Civi\ConfigManager\Util\SimpleYaml;
 
 $check = static function ($ok, string $message): void {
@@ -36,6 +39,48 @@ $file = hash('sha256', $key) . '.hi_IN.yml';
 $rows = static function ($api) use ($key): array {
   return (array) $api::get(FALSE)->addWhere('source_key', '=', $key)->execute();
 };
+// Read from a separate Drupal bootstrap while the parent still owns cleanup.
+if (getenv('ML001_FRESH_READ') === 'YES') {
+  $check($site === 'stage', 'Fresh-read phase requires STAGE.');
+  $actual = (new AfformTranslationCatalog())->capture($key);
+  $check($actual['source'] === $source && $actual['translations'] === [
+    'fr_FR' => "Témoin $token",
+    'hi_IN' => "संशोधित $token",
+  ], 'Fresh request did not see the expected translated values.');
+  echo "Fresh STAGE translation read PASS\n";
+
+  // CiviCRM resolves shared TranslationSource strings through ts(). The
+  // fixture hook uses that same lookup and is removed before returning.
+  $name = 'afPair' . $token;
+  $dispatcher = \Civi::dispatcher();
+  $locale = \Civi\Core\Locale::detect();
+  $listener = static function ($event) use ($name, $source): void {
+    $event->afforms[] = [
+      'name' => $name,
+      'type' => 'system',
+      'title' => ts($source),
+      'layout' => '<div>' . htmlspecialchars($source, ENT_QUOTES, 'UTF-8') . '</div>',
+      'is_active' => TRUE,
+    ];
+  };
+  $dispatcher->addListener('civi.afform.get', $listener);
+  try {
+    foreach (['en_US' => $source] + $actual['translations'] as $language => $expected) {
+      $negotiated = \Civi\Core\Locale::negotiate($language);
+      $check($negotiated && $negotiated->nominal === $language, "STAGE cannot negotiate $language.");
+      $form = \Civi\Api4\Afform::get(FALSE)->addSelect('name', 'title')
+        ->setLanguage($language)->addWhere('name', '=', $name)->execute()->first();
+      $check(($form['title'] ?? NULL) === $expected, "Fresh Afform title lookup mismatch for $language.");
+      echo "Fresh Afform title $language PASS\n";
+    }
+  }
+  finally {
+    $dispatcher->removeListener('civi.afform.get', $listener);
+    $locale->apply();
+  }
+  $check(file_put_contents("$work/fresh.ok", $token) === strlen($token), 'Missing fresh-read marker.');
+  return;
+}
 $check(!$rows(TranslationSource::class) && !$rows(Translation::class), 'Fixture collision.');
 echo "$site fixture $token\n";
 
@@ -103,8 +148,6 @@ try {
     }
 
     // Use the real review service with private files and process-only scope.
-    // Successful apply also records site baselines and health, so this probe
-    // only validates plans. The handler round trip above owns all writes.
     $root = "$work/sync";
     $directory = $handler->getDirectory();
     $check($directory === 'formbuilder/translations', 'Unexpected provider directory.');
@@ -128,6 +171,11 @@ try {
       public function getPolicies(): array {
         return $this->policies;
       }
+
+      public function persistResolvedMatches(string $type, array $partition): void {
+        // The private manifest carries the portable selector. Do not persist
+        // disposable selector mappings to the site's settings.
+      }
     };
     $scope->policies = [$type => ['mode' => 'selected', 'selectors' => ["path:$directory/$file"]]];
     $manager = new class($registry, $scope, new ImportPlanStore("$work/plans")) extends ConfigManager {
@@ -139,6 +187,15 @@ try {
 
       public function getSiteIdentifier(): string {
         return 'ml001-disposable';
+      }
+
+      public function diff(array $typeFilter = []): array {
+        // A full site scan clears the object-state index and writes health.
+        // Restrict this disposable review to the real provider under test.
+        if (!$this->hasManagedScopeConfigured() || $this->isInitialExportRequired()) {
+          throw new RuntimeException('Disposable diff requires a managed scope and prepared YAML.');
+        }
+        return parent::diff($typeFilter ?: ['formbuilder-translations']);
       }
     };
     $manager->privateRoot = $root;
@@ -170,7 +227,7 @@ try {
         }
         $beforeCheck = $rows(Translation::class);
         try {
-          $manager->validateImportReviewPlan($planId, [$type], TRUE);
+          $manager->applyImportReviewPlan($planId, NULL, [$type]);
           throw new RuntimeException("Accepted stale $side plan.");
         }
         catch (RuntimeException $e) {
@@ -184,6 +241,108 @@ try {
       finally {
         $manager->discardImportReviewPlan($planId);
       }
+    }
+
+    // A reviewed apply records the accepted YAML in local SQL state. Check
+    // that the exact fixture identity is unused, then clean only those rows.
+    $identity = (new ConfigIdentity())->identify($type, $documents['create'][$file], $file);
+    $params = [
+      1 => [$identity['provider_key'], 'String'],
+      2 => [$identity['identity_hash'], 'String'],
+    ];
+    $tables = [StateStore::BASELINE_TABLE, StateStore::OBJECT_TABLE];
+    $where = ' WHERE provider_key = %1 AND identity_hash = %2';
+    (new StateStore())->ensureSchema();
+    foreach ($tables as $table) {
+      $check((int) CRM_Core_DAO::singleValueQuery('SELECT COUNT(*) FROM ' . $table . $where, $params) === 0,
+        'Disposable synchronization state collision.');
+    }
+    $health = \Civi::settings()->get('civicfg_last_health');
+    try {
+      // Keep a second language on the same shared source outside selected
+      // scope. The review must preserve it even when absent from Saved Config.
+      Translation::create(FALSE)->addValue('source_key', $key)
+        ->addValue('language', 'fr_FR')->addValue('status_id:name', 'active')
+        ->addValue('string', "Témoin $token")->execute();
+      $sibling = static function () use ($key): array {
+        return (array) Translation::get(FALSE)->addWhere('source_key', '=', $key)
+          ->addWhere('language', '=', 'fr_FR')->execute();
+      };
+      $siblingBefore = $sibling();
+      $check(count($siblingBefore) === 1, 'Missing unselected language fixture.');
+      Translation::delete(FALSE)->addWhere('id', '=', (int) $target['id'])
+        ->addWhere('source_key', '=', $key)->addWhere('language', '=', 'hi_IN')->execute();
+
+      foreach (['create' => 'created', 'update' => 'updated', 'skip' => 'unchanged'] as $operation => $counter) {
+        $payload = $operation === 'create' ? 'create' : 'update';
+        $check(copy("$work/$payload.yml", $path), 'Cannot prepare reviewed YAML.');
+        $before = $rows(Translation::class);
+        $preview = $manager->createImportReviewPlan([$type]);
+        $check(!empty($preview['review_plan_ready']) && $preview['result_accounting'][$counter] === 1
+          && $preview['result_accounting']['removed'] === 0
+          && $rows(Translation::class) === $before, "Reviewed $operation preview mismatch.");
+        $planId = $preview['plan_id'];
+        try {
+          $plan = $manager->validateImportReviewPlan($planId, [$type], TRUE);
+          $check($plan['apply_types'] === [$type]
+            && array_keys($plan['yaml_snapshots'][$type]) === [$identity['config_key']]
+            && !array_diff(array_keys($plan['active_snapshots'][$type]), [$identity['config_key']]),
+            'Unexpected reviewed apply scope or fixture identity.');
+          $result = $manager->applyImportReviewPlan($planId, NULL, [$type]);
+          $accounting = $result['result_accounting'];
+          $check(!empty($result['ok']) && empty($result['state_warning'])
+            && $accounting[$counter] === 1 && $accounting['removed'] === 0
+            && $accounting['applied'] === ($operation === 'skip' ? 0 : 1)
+            && $accounting['remaining_difference_known'] && $accounting['remaining_difference'] === 0,
+            "Reviewed $operation result mismatch: " . json_encode($accounting));
+          $check($export() == $documents[$operation][$file] && $sibling() === $siblingBefore,
+            'Reviewed apply changed the wrong language or failed to converge.');
+          $check($operation !== 'skip' || $rows(Translation::class) === $before, 'Repeat changed stored data.');
+          try {
+            $manager->validateImportReviewPlan($planId);
+            throw new RuntimeException('Applied plan could be reused.');
+          }
+          catch (RuntimeException $e) {
+            $check(strpos($e->getMessage(), 'no longer available') !== FALSE, $e->getMessage());
+          }
+          echo "Reviewed STAGE $operation and single-use plan PASS\n";
+        }
+        finally {
+          $manager->discardImportReviewPlan($planId);
+        }
+      }
+      $check((int) CRM_Core_DAO::singleValueQuery('SELECT COUNT(*) FROM ' . StateStore::BASELINE_TABLE . $where, $params) === 1,
+        'Reviewed apply did not record its accepted baseline.');
+      $check(\Civi::settings()->get('civicfg_last_health') === $health, 'Disposable review changed site health.');
+      echo "Selected scope and accepted baseline PASS\n";
+
+      // Rebuild the private managed file via normal Export instead of using
+      // only the handler's raw YAML serialization.
+      $check(unlink($path), 'Cannot remove private YAML for re-export.');
+      $reExport = $manager->export(FALSE, [$type]);
+      $check($reExport['ok'] && empty($reExport['errors']) && empty($reExport['warnings'])
+        && SimpleYaml::parseFile($path) == $documents['update'][$file]
+        && glob("$root/$directory/*.yml") === [$path], 'Managed re-export mismatch.');
+      $repeatExport = $manager->export(FALSE, [$type]);
+      $check($repeatExport['ok'] && !$repeatExport['written'] && !$repeatExport['deleted'],
+        'Repeated managed export rewrote files.');
+      $diff = $manager->diff([$type]);
+      $check($diff['ok'] && empty($diff['items']) && $sibling() === $siblingBefore
+        && \Civi::settings()->get('civicfg_last_health') === $health,
+        'Managed export and diff did not converge.');
+      echo "Managed re-export, unchanged repeat and zero diff PASS\n";
+      $exit = 1;
+      passthru('ML001_FRESH_READ=YES ../vendor/bin/drush php:script ' . escapeshellarg(__FILE__) . ' </dev/null', $exit);
+      $check($exit === 0 && is_file("$work/fresh.ok") && file_get_contents("$work/fresh.ok") === $token,
+        'Fresh request verification failed.');
+    }
+    finally {
+      foreach ($tables as $table) {
+        CRM_Core_DAO::executeQuery('DELETE FROM ' . $table . $where, $params);
+        $check((int) CRM_Core_DAO::singleValueQuery('SELECT COUNT(*) FROM ' . $table . $where, $params) === 0,
+          'Disposable synchronization state cleanup incomplete.');
+      }
+      echo "Disposable synchronization state cleanup PASS\n";
     }
   }
 }

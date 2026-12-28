@@ -4,7 +4,9 @@
 
 The run committed as fceab8d passed missing-source rejection, create, update, repeat skip, re-export and both fixture cleanups. Fast QA passed 327 tests with 2,339 assertions. Three read-only browser checks passed on each site and the locked audit reported no advisories.
 
-The next probe uses a private sync directory and one selected translation. It checks that a valid review becomes stale after either a file edit or a concurrent translation edit. It discards the plans without applying them to avoid recording disposable baselines and site health. Runtime verification of these new checks is pending. Successful reviewed apply and fresh-request rendering remain separate acceptance steps.
+At 8c1d88b the real STAGE review validated both stale Saved Config and stale Current CiviCRM rejection, with fixture cleanup. Fast QA passed 328 tests and 2,342 assertions, including PHP compatibility and the dependency audit.
+
+The new acceptance probe calls the normal reviewed apply entry point for both stale plans and valid plans. It requires create, update and no-write repeat, single-use plans, an unchanged unselected French translation, accepted baseline state, managed re-export with no repeat rewrites, zero diff and exact SQL state cleanup. A fresh Drupal request checks the independently stored values and locale-specific CiviCRM title lookup on a temporary hook-supplied Afform. These added checks await DDEV confirmation. The hook proves runtime title lookup, while a file-backed Afform layout and a browser-rendered multilingual journey still need separate evidence.
 
 ## Running the pair check
 
@@ -16,7 +18,7 @@ ddev exec --dir=/var/www/html/ext/civi.config.manager env ML001_PAIR=YES_DEV_STA
 
 The script checks each webroot and database before creating random test records. DEV exports two Hindi versions into a private temporary directory. STAGE must block a missing source, then use a matching source with a different local ID. Preview must preserve stored rows. Apply must create, update and skip in order, with matching re-exports. Each site checks cleanup in a finally block. If interrupted, keep the printed token for manual inspection. Success requires both cleanup messages and the final round-trip PASS.
 
-This exercises the registered handler directly. It leaves site language settings and Saved Config untouched. A single-language STAGE storage test cannot establish rendered Hindi behavior or reviewed-plan safety.
+The probe exercises the registered handler and the real review, export and diff services, with an isolated scope, sync root and plan store. It restricts post-apply diff to the selected provider, avoids persisting temporary selector aliases, and verifies site health remains unchanged. It does not change site language settings or the real Saved Config. Token-owned translation records and exact matching baseline/object-state rows are removed on completion.
 
 ## 2026-12-25 — Handler integration awaiting runtime verification
 
