@@ -1,5 +1,17 @@
 # ML-001 multilingual Afform: evidence required before a safe fix
 
+## DEV to STAGE handler check · pending runtime execution
+
+Run from the extension checkout on the DDEV host with both disposable sites running.
+
+```bash
+ddev exec --dir=/var/www/html/ext/civi.config.manager env ML001_PAIR=YES_DEV_STAGE_ONLY bash tests/manual/ml001-pair.sh </dev/null
+```
+
+The script checks each webroot and database before creating random test records. DEV exports two Hindi versions into a private temporary directory. STAGE must block a missing source, then use a matching source with a different local ID. Preview must preserve stored rows. Apply must create, update and skip in order, with matching re-exports. Each site checks cleanup in a finally block. If interrupted, keep the printed token for manual inspection. Success requires both cleanup messages and the final round-trip PASS.
+
+This exercises the registered handler directly. It leaves site language settings and Saved Config untouched. A single-language STAGE storage test cannot establish rendered Hindi behavior or reviewed-plan safety.
+
 ## 2026-12-25 — Handler integration awaiting runtime verification
 
 DEV at 73333cd detected a Hindi edit in the catalog. The separate integration probe failed at handler registration and cleaned its fixture. This candidate registers formbuilder-translations with explicit source key and language identity. It excludes inactive translations, unrelated entities, source creation and deletion. Existing localized YAML is not migrated.

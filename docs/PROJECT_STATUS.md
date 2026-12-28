@@ -1,5 +1,9 @@
 # Configuration Manager project status
 
+## 2026-12-28 — Beta 2 stabilization
+
+At a6c8a38 the DDEV pair health check, fast QA (326 tests, 2,337 assertions) and locked dependency audit passed. These results predate the new pair test. ML-001 remains open pending cross-site verification, reviewed-plan acceptance and a fresh rendered translation check. See [runtime evidence](ML-001-RUNTIME-EVIDENCE.md).
+
 ## 2026-12-25 — ML-001 integration candidate
 
 The 73333cd baseline passed 325 PHPUnit tests and 2,334 assertions. The DEV registration regression reproduced the missing handler. The opt-in shared translation handler now awaits PHP QA, guarded DEV verification and cross-environment reviewed-plan acceptance. ML-001 remains open.
