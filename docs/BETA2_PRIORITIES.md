@@ -1,5 +1,7 @@
 # Beta2 priorities and evidence gates
 
+**2026-12-28 current checkpoint:** At bdfd82f, guarded DEV/STAGE reviewed translation apply, stale-plan rejection, idempotence, managed export/zero diff, independent fresh-request title lookup in three locales and cleanup passed. Fast QA passed 328 tests / 2,342 assertions; locked audit found no advisories; targeted browser checks passed on both sites. ML-001 remains open for native layout/browser rendering and legacy locale-specific YAML handling. The supported CI/release matrix is not yet certified. See [current status](PROJECT_STATUS.md) and [runtime evidence](ML-001-RUNTIME-EVIDENCE.md); older checkpoints below are historical.
+
 **2026-10-20 ML-001 source-locale work (P0 remains OPEN):** Actual STAGE `Afform.get` switched title values in 77/139 existing forms across `en_US`/`fr_FR`; one layout varied. STAGE negotiates both languages, but its legacy multilingual DB mode is off. The FormBuilder handler now pins export and matching reads to the `en_US` gettext source locale; a red/green handler regression proves stable source-language projection and genuine source-title edit detection. Updated DDEV `qa:fast` and real read-only STAGE proof are pending. TranslationSource/Translation record edits, legacy YAML migration, cross-site import and release matrix remain unresolved; do not close ML-001 or Beta2.
 
 

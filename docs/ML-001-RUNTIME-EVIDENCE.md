@@ -6,7 +6,9 @@ The run committed as fceab8d passed missing-source rejection, create, update, re
 
 At 8c1d88b the real STAGE review validated both stale Saved Config and stale Current CiviCRM rejection, with fixture cleanup. Fast QA passed 328 tests and 2,342 assertions, including PHP compatibility and the dependency audit.
 
-The new acceptance probe calls the normal reviewed apply entry point for both stale plans and valid plans. It requires create, update and no-write repeat, single-use plans, an unchanged unselected French translation, accepted baseline state, managed re-export with no repeat rewrites, zero diff and exact SQL state cleanup. A fresh Drupal request checks the independently stored values and locale-specific CiviCRM title lookup on a temporary hook-supplied Afform. These added checks await DDEV confirmation. The hook proves runtime title lookup, while a file-backed Afform layout and a browser-rendered multilingual journey still need separate evidence.
+At bdfd82f the guarded DEV/STAGE pair passed real reviewed create, update and no-write repeat, single-use plans, preservation of the unselected French translation, accepted baseline, managed re-export with no repeat rewrites, zero diff and exact cleanup. A fresh Drupal request independently read the persisted values and resolved the temporary hook-supplied Afform title in en_US, fr_FR and hi_IN. Fast QA passed 328 tests and 2,342 assertions, locked audit found no advisories, and the two targeted browser suites passed three checks each.
+
+This is positive evidence for shared translation storage and reviewed synchronization, not proof of a file-backed Afform layout rendering in a browser. The remaining ML-001 acceptance covers native file-backed layout rendering, legacy locale-specific YAML migration/handling, and the supported release matrix. Do not close the issue on the hook-based title proof alone.
 
 ## Running the pair check
 

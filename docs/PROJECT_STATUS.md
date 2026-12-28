@@ -2,9 +2,11 @@
 
 ## 2026-12-28 — Beta 2 stabilization
 
-At fceab8d the translation handler transfer and cleanup passed on DEV and STAGE, along with six targeted browser checks. At 8c1d88b the real stale-plan regression passed, fast QA passed 328 tests and 2,342 assertions, and the locked audit reported no advisories. The next acceptance step exercises actual reviewed apply, managed export/diff and fresh title lookup with disposable data. Those checks await runtime evidence. Rebuild previews created before the expanded implementation fingerprint.
+At bdfd82f the DDEV pair passed both stale-plan rejection paths, reviewed create/update/no-write repeat, one-time plan consumption, preservation of unselected French data, managed re-export with zero diff, fresh en_US/fr_FR/hi_IN title lookup and fixture/state cleanup. Fast QA passed 328 tests and 2,342 assertions; locked audit found no advisories; targeted browser QA passed three checks per site. The tree was clean and five commits ahead of origin/main in the developer's report.
 
-At a6c8a38 the DDEV pair health check, fast QA (326 tests, 2,337 assertions) and locked dependency audit passed. These results predate the pair test. ML-001 remains open pending reviewed apply, fresh-request lookup, and file-backed multilingual rendering acceptance. See [runtime evidence](ML-001-RUNTIME-EVIDENCE.md).
+ML-001 remains open for native file-backed layout and browser rendering, existing locale-specific YAML handling and the release matrix. See [runtime evidence](ML-001-RUNTIME-EVIDENCE.md). Rebuild previews created before the expanded implementation fingerprint.
+
+Settings follow-up: provider picker feedback now distinguishes ordinary configuration from workflow-specific Revert recommendations, reports missing selections separately and explains that selection is not persisted until Settings is saved. Added targeted translation-scope and search regressions; updated DDEV browser evidence is required.
 
 ## 2026-12-25 — ML-001 integration candidate
 
